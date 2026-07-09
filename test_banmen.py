@@ -21,6 +21,20 @@ class State:
             return 0
 
     def put(self, r, c, a):
+
+        # ========== 無効な手のチェック ==========
+        # 1. 右端からはみ出す線のチェック
+        if a == 0 and c == self.size:
+            return None
+        # 2. 下端からはみ出す線のチェック
+        if a == 1 and r == self.size:
+            return None
+        
+        # 3. すでに線が引かれている場合のチェック
+        if self.field[r][c][a]:
+            return None
+        # =======================================
+
         new_state = copy.deepcopy(self)
         change = True
 
@@ -202,9 +216,5 @@ if __name__ == '__main__':
     unittest.main(argv=['first-arg-is-ignored'], exit=False)
 
     state = State(3)
-    s1 = state.put(1, 1, 0)
-    s2 = s1.put(1, 1, 1)
-    s3 = s2.put(2, 1, 0)
-    s4 = s3.put(1, 2, 1)
-    s5 = s4.put(0, 3, 0)  
-    print_board(s4)
+    s1 = state.put(0, 3, 0)
+    print_board(s1)
