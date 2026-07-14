@@ -1,4 +1,4 @@
-import copy
+
 
 class State:
     def __init__(self, size):
@@ -15,6 +15,17 @@ class State:
             return 1
         else:
             return 0
+        
+    def clone(self):
+        """deepcopyの代わりに、Stateのコピーを作成するメソッド"""
+        new_state = State(self.size)
+        new_state.player = self.player
+
+        new_state.boxes = [row[:] for row in self.boxes]
+
+        new_state.field = [[[v for v in a] for a in c] for c in self.field]
+
+        return new_state
 
     def put(self, r, c, a):
 
@@ -31,7 +42,7 @@ class State:
             return None
         # =======================================
 
-        new_state = copy.deepcopy(self)
+        new_state = self.clone()
         change = True
 
         if a == 0:
