@@ -204,8 +204,11 @@ async def main():
             async with aiohttp.ClientSession() as session:
                 payload = {"width": args.width, "height": args.height, "mode": "pvp", "maxPlayers": args.max_players}
                 async with session.post(f"{args.url.rstrip('/')}/api/rooms", json=payload) as resp:
+                    if resp.status == 200 or resp.status == 201:
                         data = await resp.json()
                         room_id = data.get("roomId")
+                        if not room_id:
+                            raise ValueError(f"Missing roomId in response: {data}")
                         print(f"[System] Created room: {room_id}")
                     else:
                         error_text = await resp.text()
