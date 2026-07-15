@@ -160,8 +160,12 @@ async def main():
     parser.add_argument("--name", type=str, default="AI_Bot", help="Name of the AI player")
     parser.add_argument("--width", type=int, default=5, help="Width of new room")
     parser.add_argument("--height", type=int, default=5, help="Height of new room")
-    parser.add_argument("--max-players", type=int, default=2, help="Max players number in a new room (2 - 6)")
+    parser.add_argument("--max-players", type=int, default=2, help="Max players number in a new room (only 2 is supported by this client)")
     args = parser.parse_args()
+
+    if args.max_players != 2:
+        print("[System] Error: This AI client currently supports only 2 players (max-players must be 2).")
+        sys.exit(1)
 
     if args.width <= 0 or args.height <= 0:
         print("[System] Error: Width and height must be positive integers.")
