@@ -46,13 +46,17 @@ async def play_game(base_url, room_id, player_name):
                         continue
                     data = json.loads(message.data)
                     event = data.get("event")
+
+                    # サーバエラー
                     if event == "error":
                         print(f"[{player_name}] Server Error: {data.get('message')}")
 
+                    # ゲーム参加受付完了
                     elif event == "joined":
                         public_player_id = data.get("publicPlayerId")
                         print(f"[{player_name}] Joined: Public player ID: {public_player_id}")
 
+                    # ゲームオーバー
                     elif event == "game_over":
                         winner = data.get("winner")
                         if winner == public_player_id:
@@ -63,6 +67,7 @@ async def play_game(base_url, room_id, player_name):
                             print(f"[{player_name}] Game Over: I lost. Winner is {winner}")
                         break
 
+                    # ゲーム進行中
                     elif event == "game_update":
                         state_data = data.get("state", {})
                         players = state_data.get("players", [])
@@ -103,10 +108,20 @@ async def play_game(base_url, room_id, player_name):
                             # 前者は不正なムーブ、後者はサーバとの状態不整合
                             print(f"[{player_name}] Parity Error: {e}")
                             print(f"[{player_name}] Restoring state from server...")
-                            ai_state = sync_state(state_data)
+                            try:
+                                ai_state = sync_state(state_data)
+                            except ValueError as ve:
+                                # 復旧時に不正な盤面に遭遇した場合
+                                print(f"[{player_name}] Fatal Error: {ve}")
+                                break
                             if ai_state is None:
+                                # 盤面が空の場合
                                 print(f"[{player_name}] Error: Failed to restore state.")
                                 continue
+                        except ValueError as ve:
+                            # 非正方盤面など、AIがプレイ不可能な致命的エラーはここで捕捉して終了
+                            print(f"[{player_name}] Fatal Error: {ve}")
+                            break
 
                         # ルームが参加待ち状態の場合は待機
                         status = state_data.get("status")
@@ -118,8 +133,8 @@ async def play_game(base_url, room_id, player_name):
                         current_turn_index = state_data.get("currentTurnIndex")
                         print_board(ai_state)
 
+                        # 自分のターン
                         if current_turn_index == ai_player_index:
-                            # 自分のターン
                             print(f"[{player_name}] My turn. Searching for best move...")
 
                             # 最善手を探索
@@ -145,9 +160,10 @@ async def play_game(base_url, room_id, player_name):
                             await ws.send_json(move_msg)
                             print(f"[{player_name}] Sent move: {edge_type} {r} {c}")
 
+                        # 相手のターン
                         else:
-                            # 相手のターン
                             print(f"[{player_name}] Waiting for opponent's move.")
+
     except Exception as e:
         print(f"[{player_name}] Connection closed or Error occurred: {e}")
         traceback.print_exc()
