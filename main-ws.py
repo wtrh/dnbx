@@ -8,8 +8,7 @@ import aiohttp
 
 from ai import search_best_put
 from server_adapter import ParityError, apply_move, check_parity, sync_state
-from state import print_board
-
+from main import print_board
 
 async def play_game(base_url, room_id, player_name):
     # UUIDの生成
@@ -33,14 +32,14 @@ async def play_game(base_url, room_id, player_name):
                     "playerName": player_name,
                     "type": "ai",
                 }
-                await ws.send(json.dumps(join_msg))
+                await ws.send_json(join_msg)
 
                 ai_state = None
                 ai_player_index = -1
 
                 # メッセージ受信ループ
                 async for message in ws:
-                    data = json.loads(message)
+                    data = message.json()
                     event = data.get("event")
 
                     if event == "error":
@@ -105,7 +104,8 @@ async def play_game(base_url, room_id, player_name):
                             print(f"[{player_name}] My turn. Searching for best move...")
 
                             # 最善手を探索
-                            best_put = search_best_put(ai_state)
+                            search_depth = 3 # AIによる探索深さ
+                            best_put = search_best_put(ai_state, search_depth, ai_player_index)
 
                             if best_put is None:
                                 print(f"[{player_name}] Error: No moves found.")
@@ -123,7 +123,7 @@ async def play_game(base_url, room_id, player_name):
                                 "row": r,
                                 "col": c,
                             }
-                            await ws.send(json.dumps(move_msg))
+                            await ws.send_json(move_msg)
                             print(f"[{player_name}] Sent move: {edge_type} {r} {c}")
 
                         else:
