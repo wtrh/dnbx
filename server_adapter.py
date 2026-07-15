@@ -11,8 +11,8 @@ class ParityError(Exception):
 
 def check_parity(server_state: dict, ai_state: State):
     """
-    サーバから受信した`state: Dict`と、AI側の`state: State`の一致を検証
-    一致しない場合は`ParityError`を送出
+    サーバから受信した `state: dict` と、AI 側の `state: State` の一致を検証する。
+    不一致の場合は ParityError、盤面の形状が不正な場合は ValueError を送出する。
     """
 
     players = server_state.get("players", [])
