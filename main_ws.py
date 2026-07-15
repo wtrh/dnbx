@@ -74,10 +74,10 @@ async def play_game(base_url, room_id, player_name):
 
                         # 自分が player 配列のどのインデックスにいるか確認
                         if public_player_id is not None:
-                            for i, p in enumerate(players):
-                                if p.get("id") == public_player_id:
-                                    ai_player_index = i
-                                    break
+                            ai_player_index = next(
+                                (i for i, p in enumerate(players) if p.get("id") == public_player_id),
+                                -1,
+                            )
 
                         if ai_player_index == -1:
                             print(f"[{player_name}] Error: Could not find my player_index. My PublicPlayerID is {public_player_id}")
