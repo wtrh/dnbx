@@ -8,7 +8,7 @@ class State:
         self.boxes = [[-1] * size for _ in range(size)] 
         
         # 修正: r+1, c+1 の参照エラーを防ぐため、配列サイズを size + 1 に拡張
-        self.field = [[[False for _ in range(2)] for _ in range(size + 1)] for _ in range(size + 1)]
+        self.field = [[[False, False] for _ in range(size + 1)] for _ in range(size + 1)]
 
     def change_player(self):
         if self.player == 0:
