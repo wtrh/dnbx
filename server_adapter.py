@@ -1,0 +1,113 @@
+# サーバコミュニケーション用アダプタ
+# サーバから送られてきたlastMoveEdgeを基に、AI側の状態を更新
+# サーバの状態とAIの状態を比較して、矛盾があればエラーとする
+
+from state import State
+
+
+class ParityError(Exception):
+    pass
+
+
+def check_parity(server_state: dict, ai_state: State, ai_player_id: str):
+    """
+    サーバから受信した`state: Dict`と、AI側の`state: State`の一致を検証
+    一致しない場合は`ParityError`を送出
+    """
+
+    players = server_state.get("players", [])
+    player_id_to_index = {p["id"]: i for i, p in enumerate(players)}
+
+    server_h_edges = server_state.get("horizontalEdges", [])
+    server_v_edges = server_state.get("verticalEdges", [])
+    server_boxes = server_state.get("boxes", [])
+
+    size = ai_state.size
+
+    for r in range(size + 1):
+        for c in range(size):
+            # 水平エッジのチェック
+            s_edge = server_h_edges[r][c]
+            a_edge = ai_state.field[r][c][0]
+
+            if s_edge != a_edge:
+                raise ParityError(f"Horizontal edge mismatch at ({r}, {c}): Server={s_edge}, AI={a_edge}")
+    for r in range(size):
+        for c in range(size + 1):
+            # 垂直エッジのチェック
+            s_edge = server_v_edges[r][c]
+            a_edge = ai_state.field[r][c][1]
+
+            if s_edge != a_edge:
+                raise ParityError(f"Vertical edge mismatch at ({r}, {c}): Server={s_edge}, AI={a_edge}")
+    for r in range(size):
+        for c in range(size):
+            # Boxのチェック
+            s_box_owner_id = server_boxes[r][c]
+            a_box_idx = ai_state.boxes[r][c]
+            s_box_idx = player_id_to_index.get(s_box_owner_id, -1) if s_box_owner_id is not None else -1
+
+            if s_box_idx != a_box_idx:
+                raise ParityError(f"Box mismatch at ({r}, {c}): Server={s_box_idx}, AI={a_box_idx}")
+
+    # Check current turn
+    current_turn_index = server_state.get("currentTurnIndex", 0)
+    if current_turn_index != ai_state.player:
+        raise ParityError(f"Turn mismatch: Server={current_turn_index}, AI={ai_state.player}")
+
+
+def apply_move(ai_state: State, last_move_edge: dict) -> State:
+    """
+    サーバから送られてきた lastMoveEdge を用いてAI側の状態を更新する
+    """
+    if not last_move_edge:
+        return ai_state
+
+    r = last_move_edge["row"]
+    c = last_move_edge["col"]
+    edge_type = last_move_edge["type"]
+
+    a = 0 if edge_type == "horizontal" else 1
+
+    new_state = ai_state.put(r, c, a)
+    return new_state
+
+
+def sync_state(server_state: dict) -> State:
+    """
+    サーバからの古ステート情報を用いて、新しくAI側のStateを構築する
+    パリティエラー復旧時に使用する
+    途中参加時にも使用可能
+    """
+    server_h_edges = server_state.get("horizontalEdges", [])
+    if not server_h_edges:
+        return None
+
+    size = len(server_h_edges) - 1
+    ai_state = State(size)
+
+    # current turn index
+    ai_state.player = server_state.get("currentTurnIndex", 0)
+
+    # restore edges
+    server_v_edges = server_state.get("verticalEdges", [])
+
+    for r in range(size + 1):
+        for c in range(size):
+            ai_state.field[r][c][0] = server_h_edges[r][c]
+    for r in range(size):
+        for c in range(size + 1):
+            ai_state.field[r][c][1] = server_v_edges[r][c]
+
+    # restore boxes
+    players = server_state.get("players", [])
+    player_id_to_index = {p["id"]: i for i, p in enumerate(players)}
+    server_boxes = server_state.get("boxes", [])
+
+    for r in range(size):
+        for c in range(size):
+            s_box_owner_id = server_boxes[r][c]
+            s_box_idx = player_id_to_index.get(s_box_owner_id, -1) if s_box_owner_id is not None else -1
+            ai_state.boxes[r][c] = s_box_idx
+
+    return ai_state
