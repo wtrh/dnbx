@@ -2,6 +2,7 @@ import argparse
 import asyncio
 import json
 import sys
+import traceback
 import uuid
 
 import aiohttp
@@ -149,6 +150,7 @@ async def play_game(base_url, room_id, player_name):
                             print(f"[{player_name}] Waiting for opponent's move.")
     except Exception as e:
         print(f"[{player_name}] Connection closed or Error occurred: {e}")
+        traceback.print_exc()
 
 
 async def main():
