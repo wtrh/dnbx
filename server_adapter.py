@@ -80,7 +80,7 @@ def apply_move(ai_state: State, last_move_edge: dict) -> State:
         c = last_move_edge["col"]
         edge_type = last_move_edge["type"]
     except KeyError as e:
-        raise ParityError(f"Missing key in lastMoveEdge: {e}")
+        raise ParityError(f"Missing key in lastMoveEdge: {e}") from e
 
     if not isinstance(r, int) or not isinstance(c, int):
         raise ParityError(f"Invalid row or col type in lastMoveEdge: row={r}, col={c}")
