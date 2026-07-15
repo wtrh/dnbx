@@ -36,6 +36,7 @@ async def play_game(base_url, room_id, player_name):
 
                 ai_state = None
                 ai_player_index = -1
+                public_player_id: str | None = None
 
                 # メッセージ受信ループ
                 async for message in ws:
@@ -44,9 +45,14 @@ async def play_game(base_url, room_id, player_name):
 
                     if event == "error":
                         print(f"[{player_name}] Server Error: {data.get('message')}")
+
+                    elif event == "joined":
+                        public_player_id = data.get("publicPlayerId")
+                        print(f"[{player_name}] Joined: Public player ID: {public_player_id}")
+
                     elif event == "game_over":
                         winner = data.get("winner")
-                        if winner == player_id:
+                        if winner == public_player_id:
                             print(f"[{player_name}] Game Over: I won!")
                         elif winner is None:
                             print(f"[{player_name}] Game Over: Draw.")
@@ -59,13 +65,14 @@ async def play_game(base_url, room_id, player_name):
                         players = state_data.get("players", [])
 
                         # 自分が player 配列のどのインデックスにいるか確認
-                        for i, p in enumerate(players):
-                            if p.get("id") == player_id:
-                                ai_player_index = i
-                                break
+                        if public_player_id is not None:
+                            for i, p in enumerate(players):
+                                if p.get("id") == public_player_id:
+                                    ai_player_index = i
+                                    break
 
                         if ai_player_index == -1:
-                            print(f"[{player_name}] Error: Could not find my player_index. My PlayerID is {player_id}")
+                            print(f"[{player_name}] Error: Could not find my player_index. My PublicPlayerID is {public_player_id}")
                             print(f"[{player_name}] Debug: Players = {players}")
                             continue
 
@@ -79,7 +86,7 @@ async def play_game(base_url, room_id, player_name):
 
                         # 状態検証(パリティチェックと回復)
                         try:
-                            check_parity(state_data, ai_state, player_id)
+                            check_parity(state_data, ai_state)
                             print(f"[{player_name}] State synchronized.")
                         except ParityError as e:
                             print(f"[{player_name}] Parity Error: {e}")

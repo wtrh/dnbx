@@ -9,7 +9,7 @@ class ParityError(Exception):
     pass
 
 
-def check_parity(server_state: dict, ai_state: State, ai_player_id: str):
+def check_parity(server_state: dict, ai_state: State):
     """
     サーバから受信した`state: Dict`と、AI側の`state: State`の一致を検証
     一致しない場合は`ParityError`を送出
