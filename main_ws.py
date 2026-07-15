@@ -45,7 +45,11 @@ async def play_game(base_url, room_id, player_name):
                 async for message in ws:
                     if message.type != aiohttp.WSMsgType.TEXT:
                         continue
-                    data = json.loads(message.data)
+                    try:
+                        data = json.loads(message.data)
+                    except json.JSONDecodeError:
+                        print(f"[{player_name}] Warning: Received non-JSON text message: {message.data!r}")
+                        continue
                     event = data.get("event")
 
                     # サーバエラー
