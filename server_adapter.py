@@ -24,6 +24,16 @@ def check_parity(server_state: dict, ai_state: State):
 
     size = ai_state.size
 
+    # 形状の厳密な検証 (形状が崩れている場合はサーバ側ロジックが破綻しているとみなす)
+    if not isinstance(server_h_edges, list) or len(server_h_edges) != size + 1 or any(not isinstance(row, list) or len(row) != size for row in server_h_edges):
+        raise ValueError(f"Parity check failed: horizontalEdges has invalid shape, expected {size+1}x{size}.")
+
+    if not isinstance(server_v_edges, list) or len(server_v_edges) != size or any(not isinstance(row, list) or len(row) != size + 1 for row in server_v_edges):
+        raise ValueError(f"Parity check failed: verticalEdges has invalid shape, expected {size}x{size+1}.")
+
+    if not isinstance(server_boxes, list) or len(server_boxes) != size or any(not isinstance(row, list) or len(row) != size for row in server_boxes):
+        raise ValueError(f"Parity check failed: boxes has invalid shape, expected {size}x{size}.")
+
     for r in range(size + 1):
         for c in range(size):
             # 水平エッジのチェック
@@ -63,11 +73,22 @@ def apply_move(ai_state: State, last_move_edge: dict) -> State:
     if not last_move_edge:
         return ai_state
 
-    r = last_move_edge["row"]
-    c = last_move_edge["col"]
-    edge_type = last_move_edge["type"]
+    try:
+        r = last_move_edge["row"]
+        c = last_move_edge["col"]
+        edge_type = last_move_edge["type"]
+    except KeyError as e:
+        raise ParityError(f"Missing key in lastMoveEdge: {e}")
 
-    a = 0 if edge_type == "horizontal" else 1
+    if not isinstance(r, int) or not isinstance(c, int):
+        raise ParityError(f"Invalid row or col type in lastMoveEdge: row={r}, col={c}")
+
+    if edge_type == "horizontal":
+        a = 0
+    elif edge_type == "vertical":
+        a = 1
+    else:
+        raise ParityError(f"Invalid edge type in lastMoveEdge: {edge_type}")
 
     new_state = ai_state.put(r, c, a)
     if new_state is None:
@@ -79,7 +100,7 @@ def apply_move(ai_state: State, last_move_edge: dict) -> State:
 
 def sync_state(server_state: dict) -> State:
     """
-    サーバからの古ステート情報を用いて、新しくAI側のStateを構築する
+    サーバからのフルステート情報を用いて、新しくAI側のStateを構築する
     パリティエラー復旧時に使用する
     途中参加時にも使用可能
     """
@@ -94,6 +115,11 @@ def sync_state(server_state: dict) -> State:
         raise ValueError(f"Non-square board detected ({width}x{height}). This AI client only supports square boards.")
 
     size = height
+
+    # 形状の厳密な検証 (形状が崩れている場合はサーバ側ロジックが破綻しているとみなす)
+    if any(not isinstance(row, list) or len(row) != size for row in server_h_edges):
+        raise ValueError(f"State synchronization failed: horizontalEdges has invalid shape, expected {size+1}x{size}.")
+
     ai_state = State(size)
 
     # current turn index
@@ -101,6 +127,8 @@ def sync_state(server_state: dict) -> State:
 
     # restore edges
     server_v_edges = server_state.get("verticalEdges", [])
+    if not isinstance(server_v_edges, list) or len(server_v_edges) != size or any(not isinstance(row, list) or len(row) != size + 1 for row in server_v_edges):
+        raise ValueError(f"State synchronization failed: verticalEdges has invalid shape, expected {size}x{size+1}.")
 
     for r in range(size + 1):
         for c in range(size):
@@ -113,6 +141,9 @@ def sync_state(server_state: dict) -> State:
     players = server_state.get("players", [])
     player_id_to_index = {p["id"]: i for i, p in enumerate(players)}
     server_boxes = server_state.get("boxes", [])
+
+    if not isinstance(server_boxes, list) or len(server_boxes) != size or any(not isinstance(row, list) or len(row) != size for row in server_boxes):
+        raise ValueError(f"State synchronization failed: boxes has invalid shape, expected {size}x{size}.")
 
     for r in range(size):
         for c in range(size):
