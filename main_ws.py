@@ -10,6 +10,7 @@ from ai import search_best_put
 from server_adapter import ParityError, apply_move, check_parity, sync_state
 from main import print_board
 
+
 async def play_game(base_url, room_id, player_name):
     # UUIDの生成
     player_id = str(uuid.uuid4())
@@ -77,21 +78,28 @@ async def play_game(base_url, room_id, player_name):
                             print(f"[{player_name}] Debug: Players = {players}")
                             continue
 
-                        # 状態更新
-                        if ai_state is None:
-                            ai_state = sync_state(state_data)
-                            if ai_state is None:
-                                print(f"[{player_name}] Waiting for initial board state from server...")
-                                continue
-                        else:
-                            last_move_edge = state_data.get("lastMoveEdge")
-                            if last_move_edge:
-                                ai_state = apply_move(ai_state, last_move_edge)
-                        # 状態検証(パリティチェックと回復)
+                        # 状態更新および検証(パリティチェックと回復)
                         try:
+                            if ai_state is None:
+                                # 初回更新
+                                ai_state = sync_state(state_data)
+                                if ai_state is None:
+                                    print(f"[{player_name}] Waiting for initial board state from server...")
+                                    continue
+                            else:
+                                # プレイ中の更新
+                                last_move_edge = state_data.get("lastMoveEdge")
+                                if last_move_edge:
+                                    # オペレータ適用
+                                    ai_state = apply_move(ai_state, last_move_edge)
+
+                            # 状態の一致確認
                             check_parity(state_data, ai_state)
                             print(f"[{player_name}] State synchronized.")
                         except ParityError as e:
+                            # パリティエラー発生時の復旧処理
+                            # apply_move()もしくはcheck_parity()でエラーが発生する可能性がある
+                            # 前者は不正なムーブ、後者はサーバとの状態不整合
                             print(f"[{player_name}] Parity Error: {e}")
                             print(f"[{player_name}] Restoring state from server...")
                             ai_state = sync_state(state_data)
@@ -114,7 +122,7 @@ async def play_game(base_url, room_id, player_name):
                             print(f"[{player_name}] My turn. Searching for best move...")
 
                             # 最善手を探索
-                            search_depth = 3 # AIによる探索深さ
+                            search_depth = 3  # AIによる探索深さ
                             best_put = search_best_put(ai_state, search_depth, ai_player_index)
 
                             if best_put is None:
@@ -177,6 +185,7 @@ async def main():
         print(f"[System] Joining room: {room_id}")
 
     await play_game(args.url, room_id, args.name)
+
 
 if __name__ == "__main__":
     try:

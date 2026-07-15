@@ -70,6 +70,10 @@ def apply_move(ai_state: State, last_move_edge: dict) -> State:
     a = 0 if edge_type == "horizontal" else 1
 
     new_state = ai_state.put(r, c, a)
+    if new_state is None:
+        raise ParityError(
+            f"Illegal/duplicate move from server: ({r}, {c}, {edge_type}). AI state cannot be updated."
+        )
     return new_state
 
 
