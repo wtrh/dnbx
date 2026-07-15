@@ -85,14 +85,26 @@ def apply_move(ai_state: State, last_move_edge: dict) -> State:
     if not isinstance(r, int) or not isinstance(c, int):
         raise ParityError(f"Invalid row or col type in lastMoveEdge: row={r}, col={c}")
 
+    size = ai_state.size
+    if not (0 <= r <= size and 0 <= c <= size):
+        raise ParityError(f"Move out of bounds from server: row={r}, col={c}, size={size}")
+
     if edge_type == "horizontal":
         a = 0
+        if c == size:
+            raise ParityError(f"Move out of bounds from server: ({r}, {c}, {edge_type}).")
     elif edge_type == "vertical":
         a = 1
+        if r == size:
+            raise ParityError(f"Move out of bounds from server: ({r}, {c}, {edge_type}).")
     else:
         raise ParityError(f"Invalid edge type in lastMoveEdge: {edge_type}")
 
-    new_state = ai_state.put(r, c, a)
+    try:
+        new_state = ai_state.put(r, c, a)
+    except IndexError as e:
+        raise ParityError(f"Move out of bounds from server: ({r}, {c}, {edge_type}).") from e
+
     if new_state is None:
         raise ParityError(
             f"Illegal/duplicate move from server: ({r}, {c}, {edge_type}). AI state cannot be updated."
