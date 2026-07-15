@@ -18,6 +18,7 @@ async def play_game(base_url, room_id, player_name):
     print(f"[{player_name}] My Player ID is {player_id}")
 
     # WebSocket接続
+    base_url = base_url.rstrip("/")
     ws_url = base_url.replace("http://", "ws://").replace("https://", "wss://")
     full_ws_url = f"{ws_url}/ws/game/{room_id}"
     print(f"[{player_name}] Connecting to {full_ws_url}...")
@@ -194,12 +195,11 @@ async def main():
     room_id = args.room
     if room_id is None:
         # Create new room
-        print(f"[System] Creating new room via {args.url}/api/rooms ...")
+        print(f"[System] Creating new room via {args.url.rstrip('/')}/api/rooms ...")
         try:
             async with aiohttp.ClientSession() as session:
                 payload = {"width": args.width, "height": args.height, "mode": "pvp", "maxPlayers": args.max_players}
-                async with session.post(f"{args.url}/api/rooms", json=payload) as resp:
-                    if resp.status == 200 or resp.status == 201:
+                async with session.post(f"{args.url.rstrip('/')}/api/rooms", json=payload) as resp:
                         data = await resp.json()
                         room_id = data.get("roomId")
                         print(f"[System] Created room: {room_id}")
