@@ -141,8 +141,10 @@ def sync_state(server_state: dict) -> State | None:
     ai_state = State(size)
 
     # current turn index
-    ai_state.player = server_state.get("currentTurnIndex", 0)
-
+    current_turn_index = server_state.get("currentTurnIndex", 0)
+    if not isinstance(current_turn_index, int) or current_turn_index not in (0, 1):
+        raise ValueError(f"State synchronization failed: invalid currentTurnIndex: {current_turn_index!r}")
+    ai_state.player = current_turn_index
     # restore edges
     server_v_edges = server_state.get("verticalEdges", [])
     if not isinstance(server_v_edges, list) or len(server_v_edges) != size or any(not isinstance(row, list) or len(row) != size + 1 for row in server_v_edges):
