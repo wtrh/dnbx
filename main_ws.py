@@ -144,7 +144,7 @@ async def play_game(base_url, room_id, player_name):
 
                             # 最善手を探索
                             search_depth = 3  # AIによる探索深さ
-                            best_put = search_best_put(ai_state, search_depth, ai_player_index)
+                            best_put = await asyncio.to_thread(search_best_put, ai_state, search_depth, ai_player_index)
 
                             if best_put is None:
                                 print(f"[{player_name}] Error: No moves found.")
