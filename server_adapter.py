@@ -16,8 +16,10 @@ def check_parity(server_state: dict, ai_state: State):
     """
 
     players = server_state.get("players", [])
-    player_id_to_index = {p["id"]: i for i, p in enumerate(players)}
-
+    try:
+        player_id_to_index = {p["id"]: i for i, p in enumerate(players)}
+    except (TypeError, KeyError) as e:
+        raise ParityError(f"Invalid players payload from server: {players}") from e
     server_h_edges = server_state.get("horizontalEdges", [])
     server_v_edges = server_state.get("verticalEdges", [])
     server_boxes = server_state.get("boxes", [])
@@ -139,7 +141,10 @@ def sync_state(server_state: dict) -> State:
 
     # restore boxes
     players = server_state.get("players", [])
-    player_id_to_index = {p["id"]: i for i, p in enumerate(players)}
+    try:
+        player_id_to_index = {p["id"]: i for i, p in enumerate(players)}
+    except (TypeError, KeyError) as e:
+        raise ValueError(f"State synchronization failed: invalid players payload: {players}") from e
     server_boxes = server_state.get("boxes", [])
 
     if not isinstance(server_boxes, list) or len(server_boxes) != size or any(not isinstance(row, list) or len(row) != size for row in server_boxes):
