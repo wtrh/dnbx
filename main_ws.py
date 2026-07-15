@@ -40,9 +40,10 @@ async def play_game(base_url, room_id, player_name):
 
                 # メッセージ受信ループ
                 async for message in ws:
-                    data = message.json()
+                    if message.type != aiohttp.WSMsgType.TEXT:
+                        continue
+                    data = json.loads(message.data)
                     event = data.get("event")
-
                     if event == "error":
                         print(f"[{player_name}] Server Error: {data.get('message')}")
 
@@ -163,8 +164,9 @@ async def main():
                         room_id = data.get("roomId")
                         print(f"[System] Created room: {room_id}")
                     else:
+                        error_text = await resp.text()
                         print(f"[System] Error: Failed to create room. HTTP Status: {resp.status}")
-                        print(f"[System] Response: {data}")
+                        print(f"[System] Response: {error_text}")
                         sys.exit(1)
         except Exception as e:
             print(f"[System] Error: Could not create room: {e}")
