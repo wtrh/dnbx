@@ -112,7 +112,7 @@ def apply_move(ai_state: State, last_move_edge: dict) -> State:
     return new_state
 
 
-def sync_state(server_state: dict) -> State:
+def sync_state(server_state: dict) -> State | None:
     """
     サーバからのフルステート情報を用いて、新しくAI側のStateを構築する
     パリティエラー復旧時に使用する
