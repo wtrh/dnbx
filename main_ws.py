@@ -161,6 +161,14 @@ async def main():
     parser.add_argument("--max-players", type=int, default=2, help="Max players number in a new room (2 - 6)")
     args = parser.parse_args()
 
+    if args.width <= 0 or args.height <= 0:
+        print("[System] Error: Width and height must be positive integers.")
+        sys.exit(1)
+
+    if args.width != args.height:
+        print("[System] Error: This client currently supports only square boards (width == height).")
+        sys.exit(1)
+
     room_id = args.room
     if room_id is None:
         # Create new room

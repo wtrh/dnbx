@@ -87,7 +87,13 @@ def sync_state(server_state: dict) -> State:
     if not server_h_edges:
         return None
 
-    size = len(server_h_edges) - 1
+    height = len(server_h_edges) - 1
+    width = len(server_h_edges[0]) if server_h_edges else 0
+
+    if width != height:
+        raise ValueError(f"Non-square board detected ({width}x{height}). This AI client only supports square boards.")
+
+    size = height
     ai_state = State(size)
 
     # current turn index
