@@ -80,11 +80,13 @@ async def play_game(base_url, room_id, player_name):
                         # 状態更新
                         if ai_state is None:
                             ai_state = sync_state(state_data)
+                            if ai_state is None:
+                                print(f"[{player_name}] Waiting for initial board state from server...")
+                                continue
                         else:
                             last_move_edge = state_data.get("lastMoveEdge")
                             if last_move_edge:
                                 ai_state = apply_move(ai_state, last_move_edge)
-
                         # 状態検証(パリティチェックと回復)
                         try:
                             check_parity(state_data, ai_state)
