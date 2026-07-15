@@ -107,12 +107,16 @@ def sync_state(server_state: dict) -> State:
     途中参加時にも使用可能
     """
     server_h_edges = server_state.get("horizontalEdges", [])
-    if not server_h_edges:
+    if not isinstance(server_h_edges, list) or not server_h_edges:
         return None
 
-    height = len(server_h_edges) - 1
-    width = len(server_h_edges[0]) if server_h_edges else 0
+    if any(not isinstance(row, list) for row in server_h_edges) or not server_h_edges[0]:
+        raise ValueError(
+            "State synchronization failed: horizontalEdges has invalid shape; expected non-empty list of lists."
+        )
 
+    height = len(server_h_edges) - 1
+    width = len(server_h_edges[0])
     if width != height:
         raise ValueError(f"Non-square board detected ({width}x{height}). This AI client only supports square boards.")
 
