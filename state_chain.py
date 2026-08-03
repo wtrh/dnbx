@@ -158,7 +158,7 @@ class StateChain(State):
         for r in range(self.size):
             for c in range(self.size):
                 doors = self.get_undrawn_doors(r, c)
-                if len(doors) == 0:
+                if len(doors) == 1:
                     capturable_boxes += 1
         return capturable_boxes
 
